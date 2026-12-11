@@ -173,3 +173,30 @@ func ExampleAdaptive_TryAcquire() {
 	}
 	// Output: true
 }
+
+func ExampleKeyedLimiter() {
+	limiter, err := concurrency.NewKeyedLimiter[string](0.1, 1)
+	if err != nil {
+		panic(err)
+	}
+	if err := limiter.Wait(context.Background(), "tenant-a", 1); err != nil {
+		panic(err)
+	}
+	fmt.Println(limiter.TryAcquire("tenant-b", 1))
+	// Output: true
+}
+
+func ExampleKeyedSemaphore() {
+	semaphore, err := concurrency.NewKeyedSemaphore[string](1)
+	if err != nil {
+		panic(err)
+	}
+	release, err := semaphore.Acquire(context.Background(), "tenant-a")
+	if err != nil {
+		panic(err)
+	}
+	defer release()
+	_, ok := semaphore.TryAcquire("tenant-a")
+	fmt.Println(ok)
+	// Output: false
+}

@@ -23,6 +23,8 @@ shutdown without pulling in dependencies: it uses only the standard library.
   rate that can change at runtime (including paused and unlimited).
 - **Adaptive concurrency**: `NewAdaptive` admits permits up to a limit that
   grows on `Success` and shrinks on `Overload`.
+- **Keyed admission**: independent rate budgets or fixed concurrency limits
+  per tenant or resource.
 - Context-aware everywhere, safe for concurrent use, no goroutine leaks, no
   logging.
 
@@ -141,6 +143,18 @@ if err := limiter.Wait(ctx, len(chunk)); err != nil {
 }
 ```
 
+### Keyed admission
+
+`NewKeyedLimiter[string](rate, burst)` uses one FIFO token bucket per key.
+Call `Wait(ctx, key, n)` or `TryAcquire(key, n)` to take tokens. If keys are
+transient, call `PruneIdle()` periodically to remove fully refilled buckets
+with no active calls.
+
+`NewKeyedSemaphore[string](limit)` caps concurrent work per key. Defer the
+release function returned by `Acquire(ctx, key)` or a successful
+`TryAcquire(key)`. The semaphore removes an entry when its final permit or
+waiter leaves. See `ExampleKeyedLimiter` and `ExampleKeyedSemaphore`.
+
 ### Adaptive concurrency
 
 `NewAdaptive(AdaptiveOptions{Max: 32})` admits up to `Limit()` permits.
@@ -176,7 +190,7 @@ default:
 
 | Package | Description |
 |---|---|
-| `github.com/justusperillieux/concurrency` (package `concurrency`) | Futures, groups, `ParallelMap`, pools, `Limiter`, `Adaptive` and the sentinel errors. |
+| `github.com/justusperillieux/concurrency` (package `concurrency`) | Futures, groups, `ParallelMap`, pools, `Limiter`, `Adaptive`, `KeyedLimiter`, `KeyedSemaphore` and the sentinel errors. |
 
 This is the only public package. Anything under `internal/` (none today) is
 not part of the API.

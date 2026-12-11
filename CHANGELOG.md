@@ -8,6 +8,11 @@ While the major version is `0`, a minor release may break the API.
 
 ## [Unreleased]
 
+### Added
+
+- `KeyedLimiter` and `KeyedSemaphore` apply independent limits per key and
+  reclaim idle key state without resetting active limits.
+
 ## [0.3.0] - 2026-12-11
 
 ### Added
