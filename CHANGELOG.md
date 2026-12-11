@@ -8,6 +8,10 @@ While the major version is `0`, a minor release may break the API.
 
 ## [Unreleased]
 
+### Added
+
+- `Adaptive.TryAcquire` and an opt-in admission cooldown after overload.
+
 ## [0.2.0] - 2026-12-11
 
 ### Changed
