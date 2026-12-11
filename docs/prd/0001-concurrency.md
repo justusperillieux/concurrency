@@ -109,6 +109,8 @@ object storage uploads) and by applications directly.
 | FR-CONC-33 | Releasing a permit more than once, or releasing the zero `Permit`, has no effect. | MUST |
 | FR-CONC-34 | The sentinel errors `ErrClosed`, `ErrInvalidLimit` and `ErrNilFunction` are distinct and have stable texts. | MUST |
 | FR-CONC-35 | `Adaptive.TryAcquire` immediately returns a permit only if capacity is available, no older caller is waiting, and admission cooldown has ended. An effective overload starts the configured cooldown for new admissions. A zero cooldown allows immediate admission, and negative cooldown is invalid. The first FIFO waiter becomes eligible when cooldown expires. | MUST |
+| FR-CONC-36 | A keyed limiter provides independent FIFO token buckets at a fixed positive rate and burst. Pruning removes only fully replenished buckets without an active acquisition or waiter. | MUST |
+| FR-CONC-37 | A keyed semaphore independently caps concurrency per key and admits blocked requests in FIFO order. Cancellation releases queue position; an idempotent release returns the permit. An entry is removed only after every waiter and permit has left. | MUST |
 
 ## 5. Non-functional requirements
 
@@ -157,6 +159,17 @@ func (l *Limiter) Burst() int
 func (l *Limiter) SetRate(rate float64) error
 func (l *Limiter) TryAcquire(n int) bool
 func (l *Limiter) Wait(ctx context.Context, n int) error
+
+type KeyedLimiter[K comparable] struct{ /* … */ }
+func NewKeyedLimiter[K comparable](rate float64, burst int) (*KeyedLimiter[K], error)
+func (l *KeyedLimiter[K]) TryAcquire(key K, n int) bool
+func (l *KeyedLimiter[K]) Wait(ctx context.Context, key K, n int) error
+func (l *KeyedLimiter[K]) PruneIdle() int
+
+type KeyedSemaphore[K comparable] struct{ /* … */ }
+func NewKeyedSemaphore[K comparable](limit int) (*KeyedSemaphore[K], error)
+func (s *KeyedSemaphore[K]) Acquire(ctx context.Context, key K) (release func(), err error)
+func (s *KeyedSemaphore[K]) TryAcquire(key K) (release func(), ok bool)
 
 const DefaultAdaptiveDecreaseFactor = 0.7
 type Outcome int // Success, Overload, Failure
@@ -210,6 +223,8 @@ func (p Permit) Release(outcome Outcome)
 | Idempotent release | FR-CONC-33 | `TestAdaptivePermitReleaseIsIdempotent` |
 | Stable sentinel errors | FR-CONC-34 | `TestFutureSentinelErrorsHaveStableText` |
 | Non-blocking adaptive admissions and a FIFO wakeup after overload cooldown | FR-CONC-35 | `TestAdaptiveTryAcquireHonorsCooldownAndQueuedWaiters` |
+| Independent token budgets and safe reclamation | FR-CONC-36 | `TestKeyedLimiterPrunesOnlyFullyRefilledIdleKeys`, `TestKeyedLimiterRetainsWaiters`, `ExampleKeyedLimiter` |
+| Independent concurrency with waiter and permit cleanup | FR-CONC-37 | `TestKeyedSemaphoreCleansUpAfterReleaseAndCancellation`, `ExampleKeyedSemaphore` |
 | Race-free concurrent use | NFR-CONC-02 | `TestAdaptiveConcurrentUseRespectsBounds`, whole suite under `-race` |
 | Composition | NFR-CONC-05 | `TestPublicPrimitivesCompose` |
 
