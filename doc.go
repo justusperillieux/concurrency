@@ -15,6 +15,8 @@
 //     worker function, with separate worker and queue limits.
 //   - [Limiter]: a token bucket that caps the rate of operations or bytes.
 //   - [Adaptive]: a concurrency limit that follows downstream feedback.
+//   - [KeyedLimiter] and [KeyedSemaphore]: independent token budgets or fixed
+//     concurrency limits for each key.
 //
 // Futures, groups, pools, limiters and permits are safe for concurrent use.
 // Operations that block take a [context.Context] and return [context.Cause]

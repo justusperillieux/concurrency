@@ -8,6 +8,13 @@ While the major version is `0`, a minor release may break the API.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-11
+
+### Added
+
+- `KeyedLimiter` and `KeyedSemaphore` apply independent limits per key and
+  reclaim idle key state without resetting active limits.
+
 ## [0.3.0] - 2026-12-11
 
 ### Added
@@ -42,7 +49,8 @@ First public release.
 
 Requires Go 1.25 or newer.
 
-[Unreleased]: https://github.com/justusperillieux/concurrency/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/justusperillieux/concurrency/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/justusperillieux/concurrency/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/justusperillieux/concurrency/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/justusperillieux/concurrency/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/justusperillieux/concurrency/releases/tag/v0.1.0

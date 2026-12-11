@@ -29,3 +29,4 @@ Requirement area code: `CONC` (`FR-CONC-NN`, `NFR-CONC-NN`).
 | [0009](adr/0009-supported-go-versions.md) | Supported Go versions | Accepted |
 | [0010](adr/0010-testing-strategy.md) | Testing strategy | Accepted |
 | [0011](adr/0011-adaptive-admission-cooldown.md) | Adaptive admission during overload cooldown | Accepted |
+| [0012](adr/0012-keyed-admission.md) | Keyed admission | Accepted |
