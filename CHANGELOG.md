@@ -8,7 +8,7 @@ While the major version is `0`, a minor release may break the API.
 
 ## [Unreleased]
 
-## [0.2.0] - 2026-11-27
+## [0.2.0] - 2026-12-11
 
 ### Changed
 
