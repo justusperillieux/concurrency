@@ -28,3 +28,4 @@ Requirement area code: `CONC` (`FR-CONC-NN`, `NFR-CONC-NN`).
 | [0008](adr/0008-public-api-boundary.md) | Public API boundary | Accepted |
 | [0009](adr/0009-supported-go-versions.md) | Supported Go versions | Accepted |
 | [0010](adr/0010-testing-strategy.md) | Testing strategy | Accepted |
+| [0011](adr/0011-adaptive-admission-cooldown.md) | Adaptive admission during overload cooldown | Accepted |

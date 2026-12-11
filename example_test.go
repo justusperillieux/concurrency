@@ -160,3 +160,16 @@ func ExampleAdaptive() {
 	// 5
 	// 2
 }
+
+func ExampleAdaptive_TryAcquire() {
+	adaptive, err := concurrency.NewAdaptive(concurrency.AdaptiveOptions{Max: 1})
+	if err != nil {
+		panic(err)
+	}
+	permit, ok := adaptive.TryAcquire()
+	fmt.Println(ok)
+	if ok {
+		permit.Release(concurrency.Success)
+	}
+	// Output: true
+}

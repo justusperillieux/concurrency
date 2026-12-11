@@ -151,6 +151,11 @@ defaults to 1, `Initial` to `Min`, `DecreaseFactor` to
 `DefaultAdaptiveDecreaseFactor` (0.7); `IncreaseAfter` of 0 grows the limit
 by about one per window of completed work.
 
+Use `TryAcquire()` to check for capacity without waiting. Set
+`OverloadCooldown` to pause new admissions for a fixed duration after an
+overload. Queued callers resume in order when the pause ends and capacity is
+available.
+
 ```go
 permit, err := adaptive.Acquire(ctx)
 if err != nil {

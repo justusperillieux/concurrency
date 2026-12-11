@@ -9,6 +9,7 @@ import (
 	"sync/atomic"
 	"testing"
 	"testing/synctest"
+	"time"
 )
 
 // FR-CONC-27
@@ -23,6 +24,7 @@ func TestAdaptiveRejectsInvalidOptions(t *testing.T) {
 		{name: "initial below min", options: AdaptiveOptions{Min: 2, Max: 4, Initial: 1}},
 		{name: "initial above max", options: AdaptiveOptions{Max: 4, Initial: 5}},
 		{name: "negative increase", options: AdaptiveOptions{Max: 4, IncreaseAfter: -1}},
+		{name: "negative cooldown", options: AdaptiveOptions{Max: 4, OverloadCooldown: -time.Second}},
 		{name: "negative factor", options: AdaptiveOptions{Max: 4, DecreaseFactor: -0.5}},
 		{name: "factor of one", options: AdaptiveOptions{Max: 4, DecreaseFactor: 1}},
 		{name: "NaN factor", options: AdaptiveOptions{Max: 4, DecreaseFactor: math.NaN()}},
@@ -34,6 +36,64 @@ func TestAdaptiveRejectsInvalidOptions(t *testing.T) {
 			}
 		})
 	}
+}
+
+// FR-CONC-35
+func TestAdaptiveTryAcquireHonorsCooldownAndQueuedWaiters(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx := context.Background()
+		adaptive := mustAdaptive(t, AdaptiveOptions{Max: 1, OverloadCooldown: time.Second})
+		held, ok := adaptive.TryAcquire()
+		if !ok {
+			t.Fatal("TryAcquire did not admit available work")
+		}
+		if _, ok := adaptive.TryAcquire(); ok {
+			t.Fatal("TryAcquire exceeded the limit")
+		}
+		held.Release(Overload)
+		if _, ok := adaptive.TryAcquire(); ok {
+			t.Fatal("TryAcquire admitted work during cooldown")
+		}
+
+		waitCtx, cancel := context.WithCancel(ctx)
+		canceled := make(chan error, 1)
+		go func() {
+			_, err := adaptive.Acquire(waitCtx)
+			canceled <- err
+		}()
+		synctest.Wait()
+		cancel()
+		if err := <-canceled; !errors.Is(err, context.Canceled) {
+			t.Fatalf("Acquire() after cancellation = %v", err)
+		}
+		if adaptive.cooldownTimer != nil {
+			t.Fatal("cooldown timer retained after the last waiter canceled")
+		}
+
+		admitted := make(chan Permit, 1)
+		go func() {
+			permit, err := adaptive.Acquire(ctx)
+			if err != nil {
+				t.Errorf("Acquire() error = %v", err)
+			}
+			admitted <- permit
+		}()
+		synctest.Wait()
+		time.Sleep(time.Second - time.Nanosecond)
+		if _, ok := adaptive.TryAcquire(); ok || len(admitted) != 0 {
+			t.Fatal("a caller passed admission before cooldown elapsed")
+		}
+		time.Sleep(time.Nanosecond)
+		if _, ok := adaptive.TryAcquire(); ok {
+			t.Fatal("TryAcquire bypassed the queued caller")
+		}
+		(<-admitted).Release(Failure)
+		if permit, ok := adaptive.TryAcquire(); ok {
+			permit.Release(Failure)
+		} else {
+			t.Fatal("TryAcquire did not admit work after cooldown and release")
+		}
+	})
 }
 
 // FR-CONC-27
