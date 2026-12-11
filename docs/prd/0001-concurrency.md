@@ -5,8 +5,8 @@
 | Status | Accepted |
 | Implementation | Complete |
 | Owners | Justus Perillieux |
-| Related ADRs | ADR-0002, ADR-0003, ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010 |
-| Last updated | 2026-10-18 |
+| Related ADRs | ADR-0002, ADR-0003, ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010, ADR-0011 |
+| Last updated | 2026-12-11 |
 
 Recorded retrospectively for the first public release; describes the library as implemented.
 
@@ -108,6 +108,7 @@ object storage uploads) and by applications directly.
 | FR-CONC-32 | An `Acquire` whose context is done first returns `context.Cause(ctx)` and leaves the queue; a permit granted before the cancellation was observed wins. | MUST |
 | FR-CONC-33 | Releasing a permit more than once, or releasing the zero `Permit`, has no effect. | MUST |
 | FR-CONC-34 | The sentinel errors `ErrClosed`, `ErrInvalidLimit` and `ErrNilFunction` are distinct and have stable texts. | MUST |
+| FR-CONC-35 | `Adaptive.TryAcquire` immediately returns a permit only if capacity is available, no older caller is waiting, and admission cooldown has ended. An effective overload starts the configured cooldown for new admissions. A zero cooldown allows immediate admission, and negative cooldown is invalid. The first FIFO waiter becomes eligible when cooldown expires. | MUST |
 
 ## 5. Non-functional requirements
 
@@ -159,13 +160,14 @@ func (l *Limiter) Wait(ctx context.Context, n int) error
 
 const DefaultAdaptiveDecreaseFactor = 0.7
 type Outcome int // Success, Overload, Failure
-type AdaptiveOptions struct{ Min, Max, Initial, IncreaseAfter int; DecreaseFactor float64 }
+type AdaptiveOptions struct{ Min, Max, Initial, IncreaseAfter int; DecreaseFactor float64; OverloadCooldown time.Duration }
 type Adaptive struct{ /* … */ }
 type Permit struct{ /* … */ }
 func NewAdaptive(options AdaptiveOptions) (*Adaptive, error)
 func (a *Adaptive) Limit() int
 func (a *Adaptive) InFlight() int
 func (a *Adaptive) Acquire(ctx context.Context) (Permit, error)
+func (a *Adaptive) TryAcquire() (Permit, bool)
 func (p Permit) Release(outcome Outcome)
 ```
 
@@ -207,6 +209,7 @@ func (p Permit) Release(outcome Outcome)
 | Acquire cancellation | FR-CONC-32 | `TestAdaptiveAcquireCancellation` |
 | Idempotent release | FR-CONC-33 | `TestAdaptivePermitReleaseIsIdempotent` |
 | Stable sentinel errors | FR-CONC-34 | `TestFutureSentinelErrorsHaveStableText` |
+| Non-blocking adaptive admissions and a FIFO wakeup after overload cooldown | FR-CONC-35 | `TestAdaptiveTryAcquireHonorsCooldownAndQueuedWaiters` |
 | Race-free concurrent use | NFR-CONC-02 | `TestAdaptiveConcurrentUseRespectsBounds`, whole suite under `-race` |
 | Composition | NFR-CONC-05 | `TestPublicPrimitivesCompose` |
 
